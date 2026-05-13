@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แบ่งเงิน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1828;
+    --card: #221f35;
+    --border: #2e2a45;
+    --accent: #f4c430;
+    --accent2: #e86a3a;
+    --accent3: #5bc4a8;
+    --text: #ede9fe;
+    --muted: #7c7a9a;
+    --danger: #e05a5a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(244,196,48,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(91,196,168,0.07) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+
+  header p {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    letter-spacing: 0.3px;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Amount input */
+  .amount-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+
+  .amount-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .currency-badge {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 14px 18px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+
+  #totalAmount {
+    flex: 1;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    padding: 12px 18px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  #totalAmount:focus { border-color: var(--accent); }
+  #totalAmount::placeholder { color: var(--muted); font-weight: 400; font-size: 1rem; }
+
+  /* Slices */
+  .slices-section {
+    margin-bottom: 28px;
+  }
+
+  .slices-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  #percentStatus {
+    font-size: 0.82rem;
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+
+  .status-ok { background: rgba(91,196,168,0.15); color: var(--accent3); }
+  .status-over { background: rgba(224,90,90,0.15); color: var(--danger); }
+  .status-under { background: rgba(244,196,48,0.15); color: var(--accent); }
+
+  /* Slice card */
+  .slice-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    position: relative;
+    transition: border-color 0.2s, transform 0.15s;
+    animation: slideIn 0.3s ease;
+  }
+
+  .slice-card:hover { border-color: rgba(244,196,48,0.3); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .slice-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .slice-name {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 4px 0;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .slice-name:focus { border-color: var(--accent); }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 4px;
+    line-height: 1;
+    border-radius: 6px;
+    transition: color 0.2s, background 0.2s;
+  }
+
+  .delete-btn:hover { color: var(--danger); background: rgba(224,90,90,0.1); }
+
+  .slice-bottom {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .percent-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .percent-group input[type="range"] {
+    width: 110px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .percent-input {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    width: 62px;
+    padding: 6px 8px;
+    outline: none;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+
+  .percent-input:focus { border-color: var(--accent); }
+
+  .percent-symbol {
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .amount-result {
+    flex: 1;
+    text-align: right;
+  }
+
+  .amount-result .val {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent3);
+    display: block;
+  }
+
+  .amount-result .unit {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  /* Progress bar */
+  .progress-bar-wrap {
+    background: var(--surface);
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 28px;
+    display: flex;
+    gap: 2px;
+  }
+
+  .progress-seg {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Add button */
+  #addSlice {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    color: var(--muted);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 28px;
+    letter-spacing: 0.3px;
+  }
+
+  #addSlice:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(244,196,48,0.04);
+  }
+
+  /* Summary */
+  .summary-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+  }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .summary-table th {
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .summary-table th:last-child { text-align: right; }
+
+  .summary-table td {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(46,42,69,0.5);
+    font-size: 0.95rem;
+    vertical-align: middle;
+  }
+
+  .summary-table tr:last-child td { border-bottom: none; }
+
+  .summary-table td:last-child { text-align: right; font-weight: 700; color: var(--accent3); }
+
+  .name-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pct-badge {
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .percent-group input[type="range"] { width: 70px; }
+    .slice-bottom { flex-wrap: wrap; }
+    .amount-result { flex: 0 0 100%; text-align: left; margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <h1>แบ่งเงิน 💰</h1>
+    <p>ใส่จำนวนเงิน แล้วกำหนดสัดส่วนแต่ละหมวดได้เลย</p>
+  </header>
+
+  <!-- Amount Input -->
+  <div class="amount-section">
+    <div class="section-label">จำนวนเงินทั้งหมด</div>
+    <div class="amount-row">
+      <span class="currency-badge">฿</span>
+      <input type="number" id="totalAmount" placeholder="เช่น 10000" min="0" step="any">
+    </div>
+  </div>
+
+  <!-- Slices -->
+  <div class="slices-section">
+    <div class="slices-header">
+      <div class="section-label" style="margin-bottom:0">หมวดหมู่</div>
+      <span id="percentStatus" class="status-under">รวม 0%</span>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar-wrap" id="progressBar"></div>
+
+    <!-- Slice list -->
+    <div id="sliceList"></div>
+
+    <button id="addSlice">+ เพิ่มหมวดหมู่</button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-section">
+    <div class="section-label">สรุป</div>
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>หมวด</th>
+          <th>%</th>
+          <th>จำนวนเงิน</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const PALETTE = [
+    '#f4c430','#e86a3a','#5bc4a8','#a78bfa','#f472b6',
+    '#60a5fa','#34d399','#fb923c','#e879f9','#94a3b8'
+  ];
+
+  let slices = [];
+  let nextId = 0;
+
+  function makeSlice(name = '', pct = 0) {
+    return {
+      id: nextId++,
+      name,
+      pct,
+      color: PALETTE[slices.length % PALETTE.length]
+    };
+  }
+
+  function init() {
+    slices = [
+      makeSlice('เก็บออม', 30),
+      makeSlice('ลงทุน', 20),
+      makeSlice('ฉุกเฉิน', 50)
+    ];
+    render();
+  }
+
+  function getTotal() {
+    const v = parseFloat(document.getElementById('totalAmount').value);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+
+  function totalPct() {
+    return slices.reduce((s, x) => s + x.pct, 0);
+  }
+
+  function clampPct(val) {
+    if (isNaN(val)) return 0;
+    return Math.max(0, Math.min(100, Math.round(val * 10) / 10));
+  }
+
+  function render() {
+    renderSlices();
+    renderProgress();
+    renderStatus();
+    renderSummary();
+  }
+
+  function renderSlices() {
+    const list = document.getElementById('sliceList');
+    list.innerHTML = '';
+
+    slices.forEach((s, idx) => {
+      const card = document.createElement('div');
+      card.className = 'slice-card';
+      card.dataset.id = s.id;
+
+      const total = getTotal();
+      const amount = total * s.pct / 100;
+      const amountStr = total > 0
+        ? amount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : '—';
+
+      card.innerHTML = `
+        <div class="slice-top">
+          <div class="color-dot" style="background:${s.color}"></div>
+          <input class="slice-name" type="text" value="${escHtml(s.name)}" placeholder="ชื่อหมวด" maxlength="30" data-idx="${idx}">
+          <button class="delete-btn" data-idx="${idx}" title="ลบ">✕</button>
+        </div>
+        <div class="slice-bottom">
+          <div class="percent-group">
+            <input type="range" min="0" max="100" step="1" value="${s.pct}" data-idx="${idx}" class="range-input">
+            <input type="number" class="percent-input" min="0" max="100" step="0.1" value="${s.pct}" data-idx="${idx}">
+            <span class="percent-symbol">%</span>
+          </div>
+          <div class="amount-result">
+            <span class="val">${amountStr}</span>
+            <span class="unit">บาท</span>
+          </div>
+        </div>
+      `;
+
+      list.appendChild(card);
+    });
+
+    // Events
+    list.querySelectorAll('.slice-name').forEach(el => {
+      el.addEventListener('input', e => {
+        slices[+e.target.dataset.idx].name = e.target.value;
+        renderProgress();
+        renderSummary();
+      });
+    });
+
+    list.querySelectorAll('.range-input').forEach(el => {
+      el.addEventListener('input', e => {
+        const idx = +e.target.dataset.idx;
+        slices[idx].pct = parseFloat(e.target.value);
+        render();
+      });
+    });
+
+    list.querySelectorAll('.percent-input').forEach(el => {
+      el.addEventListener('input', e => {
+        const idx = +e.target.dataset.idx;
+        const v = clampPct(parseFloat(e.target.value));
+        slices[idx].pct = v;
+        render();
+      });
+      el.addEventListener('blur', e => {
+        const idx = +e.target.dataset.idx;
+        if (e.target.value === '' || isNaN(parseFloat(e.target.value))) {
+          slices[idx].pct = 0;
+          render();
+        }
+      });
+    });
+
+    list.querySelectorAll('.delete-btn').forEach(el => {
+      el.addEventListener('click', e => {
+        const idx = +e.target.dataset.idx;
+        if (slices.length <= 1) return alert('ต้องมีอย่างน้อย 1 หมวด');
+        slices.splice(idx, 1);
+        render();
+      });
+    });
+  }
+
+  function renderProgress() {
+    const bar = document.getElementById('progressBar');
+    bar.innerHTML = '';
+    const sum = totalPct();
+    slices.forEach(s => {
+      const seg = document.createElement('div');
+      seg.className = 'progress-seg';
+      const w = sum > 0 ? Math.min((s.pct / Math.max(sum, 100)) * 100, 100) : 0;
+      seg.style.width = w + '%';
+      seg.style.background = s.color;
+      seg.style.minWidth = s.pct > 0 ? '4px' : '0';
+      bar.appendChild(seg);
+    });
+    // fill remainder if under 100
+    if (sum < 100) {
+      const rem = document.createElement('div');
+      rem.className = 'progress-seg';
+      rem.style.width = (100 - sum) + '%';
+      rem.style.background = 'var(--border)';
+      bar.appendChild(rem);
+    }
+  }
+
+  function renderStatus() {
+    const s = document.getElementById('percentStatus');
+    const sum = Math.round(totalPct() * 10) / 10;
+    s.textContent = `รวม ${sum}%`;
+    if (Math.abs(sum - 100) < 0.01) {
+      s.className = 'status-ok';
+    } else if (sum > 100) {
+      s.className = 'status-over';
+      s.textContent = `รวม ${sum}% (+${Math.round((sum-100)*10)/10}%)`;
+    } else {
+      s.className = 'status-under';
+      s.textContent = `รวม ${sum}% (เหลือ ${Math.round((100-sum)*10)/10}%)`;
+    }
+  }
+
+  function renderSummary() {
+    const body = document.getElementById('summaryBody');
+    const total = getTotal();
+    body.innerHTML = '';
+
+    slices.forEach(s => {
+      const amount = total * s.pct / 100;
+      const amountStr = total > 0
+        ? amount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : '—';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <div class="name-cell">
+            <div class="color-dot" style="background:${s.color};width:10px;height:10px;border-radius:50%;flex-shrink:0"></div>
+            ${escHtml(s.name || '(ไม่มีชื่อ)')}
+          </div>
+        </td>
+        <td><span class="pct-badge">${s.pct}%</span></td>
+        <td>${amountStr}</td>
+      `;
+      body.appendChild(tr);
+    });
+
+    // Total row
+    const sum = totalPct();
+    const totalAmountStr = total > 0
+      ? (total * sum / 100).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : '—';
+    const tfoot = document.createElement('tr');
+    tfoot.innerHTML = `
+      <td style="font-weight:700;padding-top:16px;border-top:2px solid var(--border);border-bottom:none">รวม</td>
+      <td style="border-top:2px solid var(--border);border-bottom:none"><span class="pct-badge" style="${Math.abs(sum-100)<0.01?'background:rgba(91,196,168,0.2);color:var(--accent3)':''}">${Math.round(sum*10)/10}%</span></td>
+      <td style="border-top:2px solid var(--border);border-bottom:none">${totalAmountStr}</td>
+    `;
+    body.appendChild(tfoot);
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  document.getElementById('totalAmount').addEventListener('input', render);
+
+  document.getElementById('addSlice').addEventListener('click', () => {
+    if (slices.length >= 10) return alert('สูงสุด 10 หมวด');
+    slices.push(makeSlice('', 0));
+    render();
+    // Focus new name input
+    setTimeout(() => {
+      const inputs = document.querySelectorAll('.slice-name');
+      inputs[inputs.length - 1]?.focus();
+    }, 50);
+  });
+
+  init();
+</script>
+</body>
+</html>
